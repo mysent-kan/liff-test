@@ -16,6 +16,7 @@
 <body>
   <h3>LIFFテスト</h3>
   <p id="hello">読み込み中…</p>
+  <p id="params" style="background:#fff7d6;padding:8px;font-size:14px;"></p>
 
   <label>校舎<input id="school" placeholder="例：豊島園"></label>
   <label>メモ<textarea id="memo" rows="3" placeholder="なんでもOK"></textarea></label>
@@ -23,6 +24,7 @@
   <p id="sendResult"></p>
 
   <button id="share" disabled>グループに共有（テスト）</button>
+  <button id="direct" disabled>開いたトークに直接送信（テスト）</button>
   <p id="result"></p>
   <pre id="log"></pre>
 <script>
@@ -35,6 +37,14 @@
   liff.init({ liffId: LIFF_ID }).then(function () {
     log('init OK / inClient: ' + liff.isInClient() + ' / loggedIn: ' + liff.isLoggedIn());
     if (!liff.isLoggedIn()) { liff.login(); return; }
+    // URLの目印（?school=…&form=…&date=…）を読む
+    var q = new URLSearchParams(location.search);
+    var school = q.get('school') || '', form = q.get('form') || '', date = q.get('date') || '';
+    $('params').textContent = '目印 → 校舎：' + (school || 'なし') + '／フォーム：' + (form || 'なし') + '／日付：' + (date || 'なし');
+    if (school) $('school').value = school;
+    var ctx = liff.getContext() || {};
+    log('開いた場所: ' + (ctx.type || '不明'));
+    $('direct').disabled = !(ctx.type === 'group' || ctx.type === 'room' || ctx.type === 'utou');
     // URLに付いてくるログイン用の文字列を画面とアドレスから消す
     if (location.hash || location.search) history.replaceState(null, '', location.pathname);
     log('IDトークン: ' + (liff.getIDToken() ? 'あり' : 'なし'));
@@ -72,6 +82,13 @@
     liff.shareTargetPicker([{ type: 'text', text: text }])
       .then(function (res) { $('result').textContent = res ? '送信した: ' + res.status : 'キャンセルされた'; })
       .catch(function (e) { $('result').textContent = 'エラー: ' + e.message; log('share error: ' + e.code + ' ' + e.message); });
+  };
+
+  $('direct').onclick = function () {
+    var text = '【テスト】開いたトークに直接送信\n校舎：' + ($('school').value || '-');
+    liff.sendMessages([{ type: 'text', text: text }])
+      .then(function () { $('result').textContent = '直接送信：成功'; })
+      .catch(function (e) { $('result').textContent = '直接送信エラー: ' + e.message; log('direct error: ' + e.code + ' ' + e.message); });
   };
 </script>
 </body>
